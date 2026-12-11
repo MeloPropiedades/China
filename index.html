@@ -4,6 +4,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>China Mates — Tienda</title>
+
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '4823138014583727');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=4823138014583727&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -2095,6 +2113,20 @@ window.agregarAlCarrito = function(id) {
   else carrito.push({...prod, qty:1});
   actualizarCarrito();
   window.toggleCarrito(true);
+
+  // Meta Pixel: AddToCart
+  try {
+    if (window.fbq) {
+      fbq('track', 'AddToCart', {
+        content_ids: [prod.id],
+        content_name: prod.nombre,
+        content_type: 'product',
+        content_category: prod.cat || '',
+        value: Number(prod.precio) || 0,
+        currency: 'ARS'
+      });
+    }
+  } catch(e) {}
 };
 
 function actualizarCarrito() {
@@ -2311,6 +2343,19 @@ window.confirmarPedido = async function() {
     window.cerrarModalTransferencia();
     setTimeout(() => { window.open(url, '_blank'); }, 150);
 
+    // 6. Meta Pixel: InitiateCheckout (transferencia — Purchase se confirma manualmente por WhatsApp, no auto)
+    try {
+      if (window.fbq) {
+        fbq('track', 'InitiateCheckout', {
+          content_ids: itemsSnapshot.map(i => i.productoId),
+          contents: itemsSnapshot.map(i => ({ id: i.productoId, quantity: i.qty, item_price: i.precio })),
+          num_items: itemsSnapshot.reduce((a,i) => a + i.qty, 0),
+          value: total,
+          currency: 'ARS'
+        });
+      }
+    } catch(e) {}
+
   } catch (e) {
     console.error('[Pedido] Error:', e);
     mostrarError('No se pudo reservar el pedido: ' + (e.message || 'error desconocido'));
@@ -2417,6 +2462,27 @@ window.pagarConTarjeta = async function() {
     carrito = [];
     try { localStorage.setItem('chinamates_carrito', JSON.stringify(carrito)); } catch(e) {}
     actualizarCarrito();
+
+    // 4b. Meta Pixel: InitiateCheckout + guardar datos para disparar Purchase en pago-exito
+    try {
+      if (window.fbq) {
+        fbq('track', 'InitiateCheckout', {
+          content_ids: itemsSnapshot.map(i => i.productoId),
+          contents: itemsSnapshot.map(i => ({ id: i.productoId, quantity: i.qty, item_price: i.precio })),
+          num_items: itemsSnapshot.reduce((a,i) => a + i.qty, 0),
+          value: total,
+          currency: 'ARS'
+        });
+      }
+      // Pending purchase: pago-exito lo lee y dispara Purchase
+      localStorage.setItem('cm_pending_purchase', JSON.stringify({
+        pedidoId, total,
+        content_ids: itemsSnapshot.map(i => i.productoId),
+        contents: itemsSnapshot.map(i => ({ id: i.productoId, quantity: i.qty, item_price: i.precio })),
+        num_items: itemsSnapshot.reduce((a,i) => a + i.qty, 0),
+        ts: Date.now()
+      }));
+    } catch(e) {}
 
     // 5. Redirigir al checkout de Ualá
     if (btnDetalle) btnDetalle.textContent = 'Redirigiendo a Ualá...';
@@ -2911,6 +2977,20 @@ window.abrirProducto = function(id) {
   const n = (window.carritoGlobal || []).reduce((a,c) => a + c.qty, 0);
   const cc = document.getElementById('cart-count-pd');
   if (cc) cc.textContent = n;
+
+  // Meta Pixel: ViewContent
+  try {
+    if (window.fbq) {
+      fbq('track', 'ViewContent', {
+        content_ids: [prod.id],
+        content_name: prod.nombre,
+        content_type: 'product',
+        content_category: prod.cat || '',
+        value: Number(prod.precio) || 0,
+        currency: 'ARS'
+      });
+    }
+  } catch(e) {}
 };
 
 window.cerrarProductoDetalle = function() {
