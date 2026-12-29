@@ -1913,6 +1913,15 @@ src="https://www.facebook.com/tr?id=4823138014583727&ev=PageView&noscript=1"
 
     <div class="pago-titulo">¿Cómo querés pagar?</div>
 
+    <button class="pago-opt" onclick="window.abrirModalEfectivo()">
+      <span class="pago-opt-icon">💵</span>
+      <span class="pago-opt-txt">
+        <div class="pago-opt-nombre">Efectivo (retiro en Luján)</div>
+        <div class="pago-opt-detalle" id="pago-opt-detalle-efectivo">Pagás al retirar · Mejor precio</div>
+      </span>
+      <span class="pago-opt-arrow">→</span>
+    </button>
+
     <button class="pago-opt" onclick="window.abrirModalTransferencia()">
       <span class="pago-opt-icon">💸</span>
       <span class="pago-opt-txt">
@@ -1965,6 +1974,40 @@ src="https://www.facebook.com/tr?id=4823138014583727&ev=PageView&noscript=1"
         <span id="pago-confirmar-txt">Confirmar y enviar comprobante por WhatsApp</span>
       </button>
       <div id="pago-confirmar-error" style="margin-top:10px;color:#c0392b;font-size:0.85rem;text-align:center;display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EFECTIVO -->
+<div class="pago-modal" id="modal-efectivo" onclick="if(event.target===this)window.cerrarModalEfectivo()">
+  <div class="pago-modal-card">
+    <div class="pago-modal-header">
+      <h3>💵 Pagar en efectivo</h3>
+      <button class="pago-modal-close" onclick="window.cerrarModalEfectivo()">×</button>
+    </div>
+    <div class="pago-modal-body">
+      <div class="pago-monto">
+        <div class="pago-monto-label">Monto a pagar al retirar</div>
+        <div class="pago-monto-valor" id="pago-monto-efectivo">$0</div>
+      </div>
+
+      <div class="pago-pasos">
+        <strong>Cómo funciona:</strong>
+        <ol>
+          <li>Confirmá tu pedido acá abajo</li>
+          <li>Te vamos a contactar por WhatsApp para coordinar día y horario de retiro en Luján</li>
+          <li>Pagás en efectivo al retirar el producto</li>
+        </ol>
+        <p style="margin-top:12px;font-size:0.82rem;color:var(--texto-suave);line-height:1.5;">
+          🕐 Tu pedido queda reservado por <strong>48 horas</strong>. Después vuelve al stock disponible si no se coordinó retiro.
+        </p>
+      </div>
+
+      <button id="pago-efectivo-confirmar-btn" class="wsp-btn" onclick="window.confirmarPedidoEfectivo()" style="border:none;cursor:pointer;">
+        <svg class="wsp-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        <span id="pago-efectivo-confirmar-txt">Confirmar pedido y coordinar por WhatsApp</span>
+      </button>
+      <div id="pago-efectivo-confirmar-error" style="margin-top:10px;color:#c0392b;font-size:0.85rem;text-align:center;display:none;"></div>
     </div>
   </div>
 </div>
@@ -2193,8 +2236,12 @@ function actualizarCarrito() {
   }
 
   // Textos dinámicos de los botones de pago (muestran el monto real)
+  const detEfectivo = document.getElementById('pago-opt-detalle-efectivo');
   const detTransf = document.getElementById('pago-opt-detalle-transf');
   const detTarjeta = document.getElementById('pago-opt-detalle-tarjeta');
+  if (detEfectivo) detEfectivo.textContent = tots.hayDesc
+    ? `Pagás al retirar · ${fmtPrecio(tots.efectivo)}`
+    : 'Pagás al retirar · Sin recargo';
   if (detTransf) detTransf.textContent = tots.hayDesc
     ? `Al CVU de Ualá · ${fmtPrecio(tots.transferencia)}`
     : 'Al CVU de Ualá · Sin recargo';
@@ -2366,6 +2413,130 @@ window.cerrarModalTransferencia = function() {
   document.getElementById('modal-transferencia').classList.remove('open');
 };
 
+// === MODAL EFECTIVO: abrir / cerrar ===
+window.abrirModalEfectivo = function() {
+  if (carrito.length === 0) return;
+  const tots = totalesCarrito();
+  document.getElementById('pago-monto-efectivo').textContent = '$' + Number(tots.efectivo).toLocaleString('es-AR');
+  const btn = document.getElementById('pago-efectivo-confirmar-btn');
+  const txt = document.getElementById('pago-efectivo-confirmar-txt');
+  const err = document.getElementById('pago-efectivo-confirmar-error');
+  if (btn) btn.disabled = false;
+  if (txt) txt.textContent = 'Confirmar pedido y coordinar por WhatsApp';
+  if (err) { err.style.display = 'none'; err.textContent = ''; }
+  document.getElementById('modal-efectivo').classList.add('open');
+};
+
+window.cerrarModalEfectivo = function() {
+  document.getElementById('modal-efectivo').classList.remove('open');
+};
+
+// === CONFIRMAR PEDIDO EN EFECTIVO: reserva stock 48h, abre WhatsApp ===
+window.confirmarPedidoEfectivo = async function() {
+  if (carrito.length === 0) return;
+  const btn = document.getElementById('pago-efectivo-confirmar-btn');
+  const txt = document.getElementById('pago-efectivo-confirmar-txt');
+  const err = document.getElementById('pago-efectivo-confirmar-error');
+  const mostrarError = (msg) => { err.textContent = msg; err.style.display = 'block'; btn.disabled = false; txt.textContent = 'Reintentar'; };
+
+  btn.disabled = true;
+  txt.textContent = 'Reservando tu pedido…';
+  err.style.display = 'none';
+
+  const tots = totalesCarrito();
+  const total = tots.efectivo;
+  const itemsSnapshot = carrito.map(c => {
+    const pr = preciosProducto(c);
+    return {
+      productoId: c.id,
+      nombre: c.nombre,
+      precio: pr.efectivo,
+      precioTarjeta: pr.tarjeta,
+      precioTransferencia: pr.transferencia,
+      precioEfectivo: pr.efectivo,
+      descTransferencia: pr.descT,
+      descEfectivo: pr.descE,
+      qty: c.qty,
+      color: c.color || null
+    };
+  });
+
+  try {
+    // 1. Reservar stock (transacción)
+    await runTransaction(db, async (tx) => {
+      const prodDocs = [];
+      for (const item of itemsSnapshot) {
+        const ref = doc(db, 'productos', item.productoId);
+        const snap = await tx.get(ref);
+        if (!snap.exists()) throw new Error(`"${item.nombre}" ya no está disponible`);
+        prodDocs.push({ ref, data: snap.data(), item });
+      }
+      for (const { data, item } of prodDocs) {
+        const stock = Number(data.stock ?? 0);
+        const reservado = Number(data.stockReservado ?? 0);
+        const disponible = stock - reservado;
+        if (disponible < item.qty) {
+          throw new Error(`"${item.nombre}" solo tiene ${Math.max(0, disponible)} disponible${disponible===1?'':'s'} (vos pediste ${item.qty})`);
+        }
+      }
+      for (const { ref, data, item } of prodDocs) {
+        const reservadoActual = Number(data.stockReservado ?? 0);
+        tx.update(ref, { stockReservado: reservadoActual + item.qty });
+      }
+    });
+
+    // 2. Crear el pedido en Firebase (reserva 48h, el doble que transferencia porque hay que ir a retirar)
+    txt.textContent = 'Creando pedido…';
+    const reservadoHasta = Timestamp.fromMillis(Date.now() + 48 * 60 * 60 * 1000); // 48 horas
+    const pedidoRef = await addDoc(collection(db, 'pedidos'), {
+      items: itemsSnapshot,
+      total,
+      totalTarjeta: tots.tarjeta,
+      totalTransferencia: tots.transferencia,
+      totalEfectivo: tots.efectivo,
+      estado: 'reservado',
+      metodoPago: 'efectivo',
+      reservadoHasta,
+      createdAt: serverTimestamp()
+    });
+    const pedidoId = pedidoRef.id;
+    const pedidoCorto = pedidoId.slice(-6).toUpperCase();
+
+    // 3. Vaciar carrito local
+    carrito = [];
+    try { localStorage.setItem('chinamates_carrito', JSON.stringify(carrito)); } catch(e) {}
+    actualizarCarrito();
+
+    // 4. Armar mensaje WhatsApp
+    const resumen = itemsSnapshot.map(i => `• ${i.nombre} x${i.qty} = $${(i.precio*i.qty).toLocaleString('es-AR')}`).join('\n');
+    const ahorro = tots.tarjeta - tots.efectivo;
+    const lineaAhorro = ahorro > 0 ? `\n*Ahorro vs tarjeta: $${ahorro.toLocaleString('es-AR')}*` : '';
+    const msg = `Hola! Quiero confirmar mi pedido para pagar en efectivo al retirar:\n\n*Pedido #${pedidoCorto}*\n\n${resumen}\n\n*Total: $${total.toLocaleString('es-AR')}*${lineaAhorro}\n\nMétodo: Efectivo (retiro en Luján)\n\n¿Cuándo puedo pasar a retirar?`;
+    const url = `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(msg)}`;
+
+    // 5. Cerrar modal, abrir WhatsApp
+    window.cerrarModalEfectivo();
+    setTimeout(() => { window.open(url, '_blank'); }, 150);
+
+    // 6. Meta Pixel: InitiateCheckout (Purchase se confirma manualmente)
+    try {
+      if (window.fbq) {
+        fbq('track', 'InitiateCheckout', {
+          content_ids: itemsSnapshot.map(i => i.productoId),
+          contents: itemsSnapshot.map(i => ({ id: i.productoId, quantity: i.qty, item_price: i.precio })),
+          num_items: itemsSnapshot.reduce((a,i) => a + i.qty, 0),
+          value: total,
+          currency: 'ARS'
+        });
+      }
+    } catch(e) {}
+
+  } catch (e) {
+    console.error('[Pedido efectivo] Error:', e);
+    mostrarError('No se pudo reservar el pedido: ' + (e.message || 'error desconocido'));
+  }
+};
+
 // === PAGAR CON TARJETA (Ualá Bis): crea pedido en Firebase, llama a Netlify Function, redirige a Ualá ===
 window.pagarConTarjeta = async function() {
   if (carrito.length === 0) return;
@@ -2522,6 +2693,9 @@ window.copiarDato = async function(btn, texto) {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && document.getElementById('modal-transferencia')?.classList.contains('open')) {
     window.cerrarModalTransferencia();
+  }
+  if (e.key === 'Escape' && document.getElementById('modal-efectivo')?.classList.contains('open')) {
+    window.cerrarModalEfectivo();
   }
 });
 
